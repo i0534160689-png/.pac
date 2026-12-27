@@ -1,29 +1,28 @@
 # FM radio station restriction — UNIWA V2000
 
-Target: supplied full edition (file SHA256 b06cd74cf27437afc6c077eda2e2ae02965d787c7645ccf4eccbfe4ea3800ab6). This is **not a flashable firmware**.
+**Experimental integration only: not approved for flashing.** No firmware binary is redistributed by this repository.
 
-## Policy
+Target: supplied full edition, SHA256 b06cd74cf27437afc6c077eda2e2ae02965d787c7645ccf4eccbfe4ea3800ab6.
 
-Allowed MHz: 92.8, 93.0, 102.5, 107.6, 92.1. Firmware uses units of 0.1 MHz. Default chosen: 92.8 MHz. Up/down cycle through approved stations in frequency order; manual requests outside the list must be rejected; on startup an invalid saved station falls back to 92.8. A real unrestricted RF auto-seek is to be replaced by allowlisted selection. Timer recordings, headset controls, background playback, and saved stations must also use the gate.
+Allowed MHz: 92.8, 93.0, 102.5, 107.6, 92.1. Default 92.8 MHz. The experimental integration gates the identified tuner dispatch, disables unrestricted RF auto-seek, normalizes three identified restore paths, and replaces the identified stepped frequency path with allowlisted selection.
 
-## Development results
+## Results
 
-The provided PAC was read without modification. Static Thumb disassembly found FM code using 875–1080 units and separate tuning and automatic-search paths. The radio app's tuning path calls a lower-level ARM veneer; the search path uses another lower-level call. Restricting a UI input alone would therefore not establish enforcement.
+- Portable C policy tested for all 65,536 16-bit inputs.
+- The experimental generator was run on the exact source file. It assembled ARM hooks and validated their modeled behavior for all 65,536 inputs.
+- Resulting PAC: 52,577,042 bytes, 299 changed bytes, both PAC CRCs verified; SHA256 e1c0ef22bf14fd50c366f827192990d9727862e58f77b4f30f93053a30937a08.
+- Disassembled generated ARM instructions with LLVM to check encoding.
+- No physical device testing. The restricted instruction interpreter is not a full device emulator; it cannot establish the correctness of kernel dispatch, hardware behavior, all alternate FM paths, or bootability. Existing presets or the UI may still display non-allowlisted values, even when known tuning calls are denied. RF auto-search is disabled in this prototype, not replaced with a scan.
 
-`fm_allowlist.c` is original, portable C logic; `test_fm_allowlist.c` exercises every 16-bit frequency input (65,536 values), exact acceptance of five stations, startup fallback, preset listing, and traversal in both directions. Host tests passed. No ARM linking, firmware integration, hardware testing or release PAC has been completed.
-
-## Run host tests
+## Developer-only build (not a release)
 
 ```sh
-cc -std=c11 -Wall -Wextra -Werror -O2 test_fm_allowlist.c -o test_fm
-./test_fm
+python radio/build_experimental.py original_full.pac experimental.pac --experimental
+python pac_inspect.py experimental.pac
 ```
 
-## Release gates
+The generator refuses an input that does not match the exact source hash or an existing output file. Do not use on other firmware editions.
 
-- Verify exact firmware, ARM ABI and all tuner/seek call paths.
-- Integrate the policy at the common tuning boundary, with a safe default at radio start; eliminate hardware seek outside the allowlist.
-- Test existing presets, manual edits, headset buttons, background and timed radio paths; preserve normal radio exit.
-- Check PAC integrity, then test on a recoverable physical V2000. No third-party firmware is distributed in this repository.
+## Remaining release gates
 
-Do not treat the portable test result as proof that the phone enforces the restriction.
+Validate all firmware ABI/tuner paths, startup and stored station UI, headset and engineering controls, timed playback, and normal call/audio operation on a recoverable physical V2000. Verify frequencies are restricted on the actual hardware before marking any release final.
