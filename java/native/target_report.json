@@ -1,0 +1,49 @@
+{
+  "sha256": "b06cd74cf27437afc6c077eda2e2ae02965d787c7645ccf4eccbfe4ea3800ab6",
+  "fingerprints": {
+    "alloc_veneer": true,
+    "free_veneer": true,
+    "file_open_candidate": true,
+    "file_close_candidate": true,
+    "file_size_candidate": true,
+    "file_read_candidate": true,
+    "file_seek_candidate": true,
+    "window_create_candidate": true,
+    "lcd_layer_candidate": true
+  },
+  "caves": [
+    {
+      "start": "0x88ec0100",
+      "end": "0x88ee4000",
+      "size": 147200,
+      "all_zero": true
+    },
+    {
+      "start": "0x88d9fd05",
+      "end": "0x88dae000",
+      "size": 58107,
+      "all_zero": true
+    },
+    {
+      "start": "0x88ef9e62",
+      "end": "0x88f00400",
+      "size": 26014,
+      "all_zero": true
+    },
+    {
+      "start": "0x88f24157",
+      "end": "0x88f29000",
+      "size": 20137,
+      "all_zero": true
+    },
+    {
+      "start": "0x88fb47ea",
+      "end": "0x88fb8000",
+      "size": 14358,
+      "all_zero": true
+    }
+  ],
+  "total_zero_bytes": 265816,
+  "largest_zero_cave": 147200,
+  "note": "Zero bytes are not proof of safe unused memory. Existing FM patch occupies part of first region."
+}
