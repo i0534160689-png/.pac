@@ -1,0 +1,52 @@
+name: V2000 experimental native Java build
+on:
+  push:
+    paths:
+      - 'java/**'
+      - '.github/workflows/java-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: java/native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -O2 -fsanitize=undefined test_vm.c -o test_vm
+          ./test_vm
+          gcc -std=c11 -Wall -Wextra -Werror -O2 -shared -fPIC v2000_vm.c -o libv2000vm.so
+          gcc -std=c11 -Wall -Wextra -Werror -O2 -fsanitize=undefined -shared -fPIC jar_native.c v2000_vm.c -o libnativejar.so
+          python3 -m unittest -v test_jar_demo test_jar_native
+          python3 make_fixture.py > fixture.h
+          gcc -Wall -Wextra -Werror -std=c11 -O2 -fsanitize=undefined jar_native.c v2000_vm.c test_native_c.c -o smoke
+          ./smoke
+          (cd .. && python3 -m unittest -v test_jar_probe)
+      - name: Install official Ubuntu ARM toolchain and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+      - name: Execute native C tests on emulated ARM
+        run: |
+          arm-linux-gnueabihf-gcc -O2 -static -mthumb -march=armv7-a -mfpu=vfpv3-d16 jar_native.c v2000_vm.c test_native_c.c -o arm-smoke
+          qemu-arm ./arm-smoke
+      - name: Build relocatable freestanding ARM module (not a PAC)
+        run: |
+          mkdir -p build
+          arm-linux-gnueabihf-gcc -Os -mthumb -march=armv7-a -mfpu=vfpv3-d16 -ffreestanding -fno-builtin -fno-pie -fno-stack-protector -c jar_native.c -o build/jar_native.o
+          arm-linux-gnueabihf-gcc -Os -mthumb -march=armv7-a -mfpu=vfpv3-d16 -ffreestanding -fno-builtin -fno-pie -fno-stack-protector -c v2000_vm.c -o build/v2000_vm.o
+          arm-linux-gnueabihf-ld -r build/jar_native.o build/v2000_vm.o -o build/v2000-java-experimental.o
+          arm-linux-gnueabihf-readelf -h build/v2000-java-experimental.o
+          test -z "$(arm-linux-gnueabihf-nm -u build/v2000-java-experimental.o)"
+          printf '%s\n' 'EXPERIMENTAL ARM object, NOT flashable firmware. No MIDP, no full JVM, no MOCOR integration.' > build/NOT-A-PAC.txt
+          (cd build && sha256sum v2000-java-experimental.o > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: V2000-Java-EXPERIMENTAL-ARM-object-NOT-PAC
+          path: java/native/build/
+          if-no-files-found: error
