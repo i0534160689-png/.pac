@@ -39,8 +39,26 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(status,0);self.assertEqual(run(data),(0,42))
     def test_comment(self):
         self.assertEqual(read_class(archive_bytes(comment=b'hello'))[0],0)
-    def test_deflated_rejected(self):
-        self.assertEqual(read_class(archive_bytes(zipfile.ZIP_DEFLATED))[0],-11)
+    def test_deflated(self):
+        status,data=read_class(archive_bytes(zipfile.ZIP_DEFLATED))
+        self.assertEqual(status,0);self.assertEqual(run(data),(0,42))
+    def test_deflate_matrix(self):
+        rng=random.Random(84)
+        for data in (b'',b'x',bytes(range(256))*200,b'hello world '*4000,
+                     rng.randbytes(60000),b'a'*65535):
+            for level in (0,1,6,9):
+                f=io.BytesIO()
+                with zipfile.ZipFile(f,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=level) as z:
+                    z.writestr('Demo.class',data)
+                self.assertEqual(read_class(f.getvalue()),(0,data))
+    def test_deflate_corruption(self):
+        base=archive_bytes(zipfile.ZIP_DEFLATED)
+        rng=random.Random(99)
+        for _ in range(300):
+            raw=bytearray(base)
+            for i in range(rng.randint(1,5)):raw[rng.randrange(len(raw))]^=rng.randrange(1,256)
+            status,data=read_class(bytes(raw))
+            if status==0:self.assertEqual(data,class_bytes())
     def test_missing_entry(self):
         self.assertEqual(read_class(archive_bytes(),b'Wrong.class')[0],-12)
     def test_capacity(self):
