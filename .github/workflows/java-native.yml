@@ -46,6 +46,7 @@ jobs:
           arm-linux-gnueabihf-gcc -Os -mthumb -march=armv7-a -mfpu=vfpv3-d16 -ffreestanding -fno-builtin -fno-pie -fno-stack-protector -fno-tree-loop-distribute-patterns -c deflate.c -o build/deflate.o
           arm-linux-gnueabihf-ld -r build/jar_native.o build/deflate.o build/v2000_vm.o -o build/v2000-java-experimental.o
           arm-linux-gnueabihf-readelf -h build/v2000-java-experimental.o
+          arm-linux-gnueabihf-nm -u build/v2000-java-experimental.o
           test -z "$(arm-linux-gnueabihf-nm -u build/v2000-java-experimental.o)"
           printf '%s\n' 'EXPERIMENTAL ARM object, NOT flashable firmware. No MIDP, no full JVM, no MOCOR integration.' > build/NOT-A-PAC.txt
           (cd build && sha256sum v2000-java-experimental.o > SHA256SUMS)
