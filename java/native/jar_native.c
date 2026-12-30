@@ -1,4 +1,5 @@
 #include "jar_native.h"
+extern int v2000_inflate(const v2000_archive *,uint32_t,uint32_t,uint8_t *,size_t);
 extern int v2000_run_int(const uint8_t*,size_t,unsigned,unsigned,uint32_t,uint32_t*);
 static uint32_t le(const uint8_t *x,unsigned n){uint32_t v=0;while(n){--n;v=(v<<8)|x[n];}return v;}
 static int rd(const v2000_archive *s,uint32_t off,uint8_t *dst,size_t n){
@@ -13,7 +14,7 @@ static uint32_t crc(const uint8_t *p,size_t n){
 static size_t bounded_len(const char *s,size_t max){size_t n=0;while(n<max&&s[n])++n;return n;}
 static int same(const uint8_t *a,const char *b,size_t n){while(n--)if(*a++!=(uint8_t)*b++)return 0;return 1;}
 int v2000_jar_read_class(const v2000_archive *s,const char *entry,uint8_t *buf,size_t cap,size_t *used){
-    uint8_t h[46], name[256];uint32_t end,cd,size,at,chosen=0,chosen_crc=0,chosen_size=0;int found=0;
+    uint8_t h[46], name[256];uint32_t end,cd,size,at,chosen=0,chosen_crc=0,chosen_size=0,packed=0;unsigned chosen_method=0,chosen_flags=0;int found=0;
     if(!s||!s->read_at||!entry||!buf||!used||s->size<22||s->size>16u*1024u*1024u)return JAR_INVALID;
     size_t wanted=bounded_len(entry,sizeof(name));if(!wanted||wanted==sizeof(name))return JAR_LIMIT;
     end=s->size-22;
@@ -41,9 +42,10 @@ int v2000_jar_read_class(const v2000_archive *s,const char *entry,uint8_t *buf,s
             if(same(name,entry,wanted)){
                 if(found++)return JAR_INVALID;
                 unsigned flags=le(h+8,2),method=le(h+10,2);
-                if((flags&~0x0808u)||method!=0||le(h+34,2))return JAR_UNSUPPORTED;
+                if((flags&~0x080eu)||(method!=0&&method!=8)||le(h+34,2))return JAR_UNSUPPORTED;
+                chosen_method=method;chosen_flags=flags;
                 chosen_size=le(h+24,4);chosen_crc=le(h+16,4);chosen=le(h+42,4);
-                if(le(h+20,4)!=chosen_size)return JAR_INVALID;
+                packed=le(h+20,4);if(method==0&&packed!=chosen_size)return JAR_INVALID;
             }
         }
         at+=advance;
@@ -53,13 +55,13 @@ int v2000_jar_read_class(const v2000_archive *s,const char *entry,uint8_t *buf,s
     if(chosen_size>cap||chosen_size>65535u)return JAR_LIMIT;
     if(chosen>cd||30u>cd-chosen)return JAR_INVALID;
     int e=rd(s,chosen,h,30);if(e)return e;
-    if(le(h,4)!=0x04034b50u||le(h+8,2)!=0||(le(h+6,2)&~0x0808u)||le(h+26,2)!=wanted)return JAR_INVALID;
+    if(le(h,4)!=0x04034b50u||le(h+8,2)!=chosen_method||le(h+6,2)!=chosen_flags||le(h+26,2)!=wanted)return JAR_INVALID;
     uint32_t data=chosen+30u+wanted+le(h+28,2);
-    if(data>cd||chosen_size>cd-data)return JAR_INVALID;
+    if(data>cd||packed>cd-data)return JAR_INVALID;
     e=rd(s,chosen+30,name,wanted);if(e)return e;
     if(!same(name,entry,wanted))return JAR_INVALID;
-    if(!(le(h+6,2)&8u)&&(le(h+14,4)!=chosen_crc||le(h+18,4)!=chosen_size||le(h+22,4)!=chosen_size))return JAR_INVALID;
-    e=rd(s,data,buf,chosen_size);if(e)return e;
+    if(!(le(h+6,2)&8u)&&(le(h+14,4)!=chosen_crc||le(h+18,4)!=packed||le(h+22,4)!=chosen_size))return JAR_INVALID;
+    e=chosen_method==8?v2000_inflate(s,data,packed,buf,chosen_size):rd(s,data,buf,chosen_size);if(e)return e;
     if(crc(buf,chosen_size)!=chosen_crc)return JAR_INVALID;
     *used=chosen_size;return JAR_OK;
 }
