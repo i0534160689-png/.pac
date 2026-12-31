@@ -1,0 +1,152 @@
+{
+  "Maps/cells.bin": {
+    "size": 338224,
+    "sha256": "92c74704c26c8d79ed36f153fd0220ca3638e950a91e45607bf0f5f1768c3383",
+    "magic": "UCL1",
+    "groups": 622,
+    "raw_count": 39746,
+    "fallback_records": 2353,
+    "fallback_offset": 291164,
+    "header_date": 20261216
+  },
+  "Bus/bus.dat": {
+    "size": 17176974,
+    "sha256": "a983bb7c34e2efbf3acb1ca9e84a3c74326257bd312d671a36dc6b57d787c8c1",
+    "magic": "ILBS",
+    "version": 1,
+    "sections": {
+      "1": {
+        "offset": 116,
+        "size": 3256
+      },
+      "2": {
+        "offset": 3372,
+        "size": 5020383
+      },
+      "3": {
+        "offset": 5023755,
+        "size": 441855
+      },
+      "4": {
+        "offset": 5465610,
+        "size": 1993045
+      },
+      "5": {
+        "offset": 7458655,
+        "size": 2897296
+      },
+      "6": {
+        "offset": 10355951,
+        "size": 364213
+      },
+      "7": {
+        "offset": 10720164,
+        "size": 211072
+      },
+      "8": {
+        "offset": 10931236,
+        "size": 140712
+      },
+      "9": {
+        "offset": 11071948,
+        "size": 843
+      },
+      "10": {
+        "offset": 11072791,
+        "size": 2749387
+      },
+      "11": {
+        "offset": 13822178,
+        "size": 1655113
+      },
+      "0": {
+        "offset": 15477291,
+        "size": 1699683
+      }
+    }
+  },
+  "israel.map": {
+    "size": 156923878,
+    "sha256": "53afe96325bbac8acf756c20d87072a09219f1dfc615a47a660a0f67573eb64f",
+    "magic": "ILMP",
+    "version": 1,
+    "sections": {
+      "1": {
+        "offset": 170,
+        "size": 282084
+      },
+      "2": {
+        "offset": 282254,
+        "size": 1630194
+      },
+      "3": {
+        "offset": 1912448,
+        "size": 13139363
+      },
+      "4": {
+        "offset": 15051811,
+        "size": 64821784
+      },
+      "5": {
+        "offset": 79873595,
+        "size": 14921375
+      },
+      "6": {
+        "offset": 94794970,
+        "size": 43400054
+      },
+      "7": {
+        "offset": 138195024,
+        "size": 6398411
+      },
+      "8": {
+        "offset": 144593435,
+        "size": 67
+      },
+      "9": {
+        "offset": 144593502,
+        "size": 253770,
+        "prefix": "NPA1"
+      },
+      "10": {
+        "offset": 144847272,
+        "size": 574136,
+        "prefix": "NBU1"
+      },
+      "11": {
+        "offset": 145421408,
+        "size": 4806208,
+        "prefix": "NVC1"
+      },
+      "16": {
+        "offset": 150227616,
+        "size": 3233244
+      },
+      "17": {
+        "offset": 153460860,
+        "size": 27485
+      },
+      "18": {
+        "offset": 153488345,
+        "size": 8197
+      },
+      "19": {
+        "offset": 153496542,
+        "size": 10379
+      },
+      "20": {
+        "offset": 153506921,
+        "size": 98090
+      },
+      "21": {
+        "offset": 153605011,
+        "size": 85623
+      },
+      "22": {
+        "offset": 153690634,
+        "size": 3233244
+      }
+    },
+    "attribution": "Israel map from OpenStreetMap (ODbL). Built 2026-11-04 from osm.pkl"
+  }
+}
