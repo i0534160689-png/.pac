@@ -1,0 +1,31 @@
+name: Offline navigation ARM build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'maps/**'
+      - '.github/workflows/navigation-arm.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host regression
+        run: make -C maps test
+      - name: Install ARM embedded compiler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi
+      - name: Build freestanding navigation archive (not firmware)
+        run: |
+          mkdir -p navigation-arm
+          for name in map_data map_tiles map_geometry map_graph map_route nav_view; do
+            arm-none-eabi-gcc -mcpu=cortex-a5 -mthumb -Os -std=c99 -Wall -Wextra -Werror -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -c "maps/$name.c" -o "navigation-arm/$name.o"
+          done
+          arm-none-eabi-ar rcs navigation-arm/libv2000_nav.a navigation-arm/*.o
+          arm-none-eabi-size navigation-arm/*.o
+          cp maps/VIEW_STATUS.md navigation-arm/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-navigation-unlinked-ARM
+          path: navigation-arm/
